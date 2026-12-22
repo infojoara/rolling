@@ -76,7 +76,7 @@ footer small{font-size:13px;line-height:1.4;background:var(--paper);padding:3px 
 <header hidden>
   <div><h1 id="topic"></h1><p id="count" aria-live="polite">그림을 띄우는 중이에요</p></div>
   <div class="sets">
-    <div class="seg" id="view" role="group" aria-label="보기 방식"><button id="vfloat" aria-pressed="true">떠다니기</button><button id="vwall" aria-pressed="false">모아보기</button></div><button id="leave">나가기</button>
+    <div class="seg" id="view" role="group" aria-label="보기 방식"><button id="vfloat" aria-pressed="true">떠다니기</button><button id="vwall" aria-pressed="false">모아보기</button></div><button id="full" hidden>전체 화면</button><button id="leave">나가기</button>
   </div>
 </header>
 <main><div id="sky"></div><div id="wall" hidden><div class="seg" id="kind" role="group" aria-label="카드 종류"><button data-k="pic" aria-pressed="true">그림 카드</button><button data-k="msg" aria-pressed="false">메시지 카드</button></div><div id="cards"></div></div></main>
@@ -287,7 +287,7 @@ function land(){
 /* ---------- 떠다니기 ---------- */
 let fl=[], last=0; const sky=$('sky');
 const list=()=>items;
-const area=()=>{const t=document.querySelector('header').offsetHeight+6;return{t,b:innerHeight-(room?.state==='open'?96:24),w:innerWidth}};
+const area=()=>{const t=document.querySelector('header').offsetHeight+6;return{t,b:innerHeight-(room?.state==='open'&&!stage?96:24),w:innerWidth}};
 function sizes(){const A=area(),n=Math.max(8,items.length),s=Math.max(62,Math.min(178,Math.sqrt(A.w*(A.b-A.t)/n)*.74));
   for(const f of fl){const k=s*f.z/Math.max(f.it.w,f.it.h);f.w=f.it.w*k;f.h=f.it.h*k;f.r=s*f.z*.5;f.el.style.width=f.w+'px';f.el.style.height=f.h+'px'}}
 function float(it,i,n,fresh){
@@ -360,7 +360,11 @@ async function sync(first){
 let pt;const ping=()=>{clearTimeout(pt);pt=setTimeout(sync,150+Math.random()*700)};
 setInterval(()=>{if(room&&!document.hidden)sync()},20000);
 document.addEventListener('visibilitychange',()=>{if(room&&!document.hidden)sync()});addEventListener('online',()=>sync());
-function dress(){land();$('topic').textContent=room.topic;document.title=room.name+' 그림 하늘';const o=room.state==='open';$('start').hidden=!o;$('note').hidden=o&&!demo;$('note').textContent=demo?'시안이에요. 친구들 작품은 예시이고, 보낸 그림은 이 화면에서만 보여요.':'감상 시간이에요. 새 그림은 보낼 수 없어요.'}
+function dress(){land();$('topic').textContent=room.topic;document.title=room.name+' 그림 하늘';const o=room.state==='open'&&!stage;$('start').hidden=!o;$('note').hidden=stage||o&&!demo;$('note').textContent=demo?'시안이에요. 친구들 작품은 예시이고, 보낸 그림은 이 화면에서만 보여요.':'감상 시간이에요. 새 그림은 보낼 수 없어요.'}
+/* 주소에 ?show 가 있으면 교실 큰 화면용: 그리기 버튼을 숨기고 전체 화면 버튼을 보인다 */
+const stage=new URLSearchParams(location.search).has('show');
+if(stage&&document.fullscreenEnabled){$('full').hidden=false;$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'전체 화면 끝내기':'전체 화면'})}
+addEventListener('hashchange',()=>{const h=location.hash.slice(1).toUpperCase();if(/^[A-Z0-9]{8}$/.test(h)&&h!==room?.code){if(room)leave();$('code').value=h;enter(h)}});
 let demo=false,stop=()=>{};
 async function enter(raw){
   const code=raw.toUpperCase().replace(/[^A-Z0-9]/g,''),say=t=>{$('gerr').textContent=t};
